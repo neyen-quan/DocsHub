@@ -8,7 +8,7 @@ actualización no cree un perfil nuevo. El nombre visible es DocsHub.
 | `%APPDATA%\Neyen.Workhub2\browser` | Cookies, sesiones, particiones de GPT/Gemini, Local Storage y preferencias de pestañas, divisiones, carpetas y tema | Se conserva |
 | `%APPDATA%\Neyen.Workhub2\cuentas-rina` | Gastos/categorías en USD, JSON con integridad y hasta 30 respaldos | Se conserva |
 | `%APPDATA%\Neyen.Workhub2\metadata-downloads.json` | Carpeta elegida para descargas de Metadatos | Se conserva |
-| `%APPDATA%\Neyen.Workhub2\document-undo` | Diario y respaldos de operaciones de documentos | Se conserva |
+| `%APPDATA%\Neyen.Workhub2\document-undo` | Historial y respaldos locales para deshacer y rehacer operaciones de documentos | Se conserva |
 | `%APPDATA%\Neyen.Workhub2\document-edits` | Copias de edición, sesiones y programas configurados | Se conserva |
 | `%APPDATA%\Neyen.Workhub2\document-thumbnails` | Caché de miniaturas de video | Se conserva |
 | `%APPDATA%\Neyen.Workhub2\document-clipboard` | Archivos temporales del portapapeles | Se conserva |

@@ -390,9 +390,10 @@ function App() {
   const activeAiTab = aiTabs.find(item => item.id === activeAiTabId) || aiTabs[0] || DEFAULT_AI_WORKSPACE[0];
   useEffect(() => {
     const handler = event => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z' || event.defaultPrevented || folderDialog || aiChatDialog || panelReplacement) return;
-      if (event.target.closest?.('.rina-accounts,input,textarea,[contenteditable="true"]')) return;
-      event.preventDefault(); void undoDocumentOperation();
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z' || event.defaultPrevented || folderDialog || aiChatDialog || panelReplacement) return;
+      if (event.target.closest?.('.rina-accounts,input,textarea') || event.target.isContentEditable) return;
+      event.preventDefault();
+      if (!event.repeat) void undoDocumentOperation(event.shiftKey);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -577,13 +578,13 @@ function App() {
     await Promise.all(refreshes);
     setDocumentTreeRevision(n => n + 1);
   }
-  async function undoDocumentOperation() {
+  async function undoDocumentOperation(redo = false) {
     await runDocumentAction(async () => {
-      const result = await window.workhub2.undoDocuments();
+      const result = await (redo ? window.workhub2.redoDocuments() : window.workhub2.undoDocuments());
       await refreshDocumentsAfterTransfer();
-      if (!result?.ok) throw Error(result?.error || 'No pude deshacer.');
-      setDocumentStatus(`Operación deshecha: ${result.reverted} elemento(s).`);
-    }, 'Deshaciendo…');
+      if (!result?.ok) throw Error(result?.error || (redo ? 'No pude rehacer.' : 'No pude deshacer.'));
+      setDocumentStatus(redo ? `Operación rehecha: ${result.redone} elemento(s).` : `Operación deshecha: ${result.reverted} elemento(s).`);
+    }, redo ? 'Rehaciendo…' : 'Deshaciendo…');
   }
   async function createDocumentZip(menu) {
     setDocumentMenu(null);
@@ -1319,6 +1320,7 @@ function App() {
       <button role="menuitem" disabled={documentMenu.items.length !== 1 || documentMenu.items[0]?.path.startsWith('zip://')} onClick={() => beginDocumentRename(documentMenu.items[0])}>Cambiar nombre <span>F2</span></button>
       <button role="menuitem" disabled={!documentMenu.items.length || documentMenu.folder.startsWith('zip://') || documentMenu.items.some(item => item.path.startsWith('zip://'))} onClick={() => createDocumentZip(documentMenu)}>Crear ZIP</button>
       <button role="menuitem" onClick={() => { setDocumentMenu(null); void undoDocumentOperation(); }}>Deshacer <span>Ctrl+Z</span></button>
+      <button role="menuitem" onClick={() => { setDocumentMenu(null); void undoDocumentOperation(true); }}>Rehacer <span>Ctrl+Mayús+Z</span></button>
       {documentMenu.items.length === 1 && documentMenu.items[0].archive && !documentMenu.items[0].path.startsWith('zip://') && <><button role="menuitem" onClick={() => extractDocumentZip(documentMenu.items[0].path, false)}>Extraer aquí</button><button role="menuitem" onClick={() => extractDocumentZip(documentMenu.items[0].path, true)}>Extraer en otra carpeta…</button></>}
       {documentMenu.items.length === 1 && !documentMenu.items[0].directory && !documentMenu.items[0].path.startsWith('zip://') && /\.(mp4|mov|m4v|webm|avi|mkv|wmv|mpg|mpeg|mts|m2ts|3gp|ogv)$/i.test(documentMenu.items[0].name) && <div className="document-edit-menu"><span>Editar / abrir video con</span><button role="menuitem" onClick={() => editVideoVlc(documentMenu.items[0].path)}>VLC media player</button><button role="menuitem" onClick={() => editVideoClipchamp(documentMenu.items[0].path)}>Clipchamp</button></div>}
       {documentMenu.items.length === 1 && !documentMenu.items[0].directory && !documentMenu.items[0].path.startsWith('zip://') && /\.(png|jpe?g|webp|gif|bmp|avif|tiff?)$/i.test(documentMenu.items[0].name) && <div className="document-edit-menu"><span>Editar con</span><button role="menuitem" onClick={() => editDocument(documentMenu.items[0].path,'paint')}>Paint</button><button role="menuitem" onClick={() => editDocument(documentMenu.items[0].path,'fireworks')}>Fireworks 8</button><button role="menuitem" onClick={() => editDocument(documentMenu.items[0].path,'photos')}>Fotos / Editor de Windows</button></div>}

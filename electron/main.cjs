@@ -1353,9 +1353,12 @@ ipcMain.handle('move-file', async (event, { source, destinationFolder } = {}) =>
   try { return await queueDocumentOperation(() => transferDocumentItems([{ path: source }], destinationFolder, 'move')); }
   catch (error) { return { ok: false, error: error.message || 'No se pudo mover el archivo.' }; }
 });
-ipcMain.handle('undo-documents', async event => {
-  if(event.sender !== win?.webContents) return {ok:false,error:'Solicitud inválida.'};
-  try { return await queueDocumentOperation(() => documentUndo.undo()); } catch(error) { return {ok:false,error:error.message}; }
+for (const [channel, action] of Object.entries({
+  'undo-documents': documentUndo.undo,
+  'redo-documents': documentUndo.redo
+})) ipcMain.handle(channel, async event => {
+  if (event.sender !== win?.webContents) return {ok:false,error:'Solicitud inválida.'};
+  try { return await queueDocumentOperation(action); } catch(error) { return {ok:false,error:error.message}; }
 });
 ipcMain.handle('extract-document-zip', async (event, {file, elsewhere} = {}) => {
   if(event.sender !== win?.webContents) return {ok:false,error:'Solicitud inválida.'};

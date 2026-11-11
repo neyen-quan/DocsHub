@@ -16,5 +16,22 @@ module.exports=async function testDocumentsFocus(win,qa){
  await run(`document.querySelector('button[aria-label="Agregar otra vista de Documentos"]').click();`);await waitFor(`document.querySelectorAll('.documents-page').length===2 && ${pane(1)}.querySelectorAll('.file-row').length===2`);
  await open(1,'child');assert.equal(await run(`return ${pane(0)}.querySelector('.file-heading h1').textContent;`),'focus-project');await back(1,'focus-project');
  await run(`${pane(1)}.querySelector('.searchbox input').focus();`);await wc.insertText('ab');wc.sendInputEvent({type:'keyDown',keyCode:'Backspace'});wc.sendInputEvent({type:'keyUp',keyCode:'Backspace'});await waitFor(`${pane(1)}.querySelector('.searchbox input').value==='a'`);assert.equal(await run(`return ${pane(1)}.querySelector('.file-heading h1').textContent;`),'focus-project');
+ if(await run("return typeof window.workhub2.redoDocuments==='function';")){
+  const source=path.join(project,'history.txt'),destination=path.join(project,'child'),target=path.join(destination,'history.txt');
+  fs.writeFileSync(source,'Keyboard history fixture');
+  const moved=await run(`return window.workhub2.moveFile(${JSON.stringify(source)},${JSON.stringify(destination)});`);
+  assert.equal(moved.ok,true,moved.error);
+  await run(`${pane(1)}.focus();`);
+  const pressZ=modifiers=>{wc.sendInputEvent({type:'keyDown',keyCode:'Z',modifiers});wc.sendInputEvent({type:'keyUp',keyCode:'Z',modifiers});};
+  pressZ(['control']);
+  await waitFor(`document.querySelector('.document-status')?.textContent.startsWith('Operación deshecha:')`);
+  assert.equal(fs.readFileSync(source,'utf8'),'Keyboard history fixture');
+  assert.equal(fs.existsSync(target),false);
+  pressZ(['control','shift']);
+  await waitFor(`document.querySelector('.document-status')?.textContent.startsWith('Operación rehecha:')`);
+  assert.equal(fs.readFileSync(target,'utf8'),'Keyboard history fixture');
+  assert.equal(fs.existsSync(source),false);
+  fs.writeFileSync(path.join(qa,'document-history-keys.json'),JSON.stringify({ok:true,undo:true,redo:true}));
+ }
  fs.writeFileSync(path.join(qa,'navigation-focus.json'),JSON.stringify({ok:true,doubleClickThenNativeBackspace:true,previewsAndList:true,nestedAndEmptyFolders:true,splitIsolation:true,textEditing:true}));
 };

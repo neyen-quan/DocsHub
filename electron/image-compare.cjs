@@ -116,7 +116,7 @@ function createImageCompare({ BrowserWindow, screen, allowedPath, mainWindow }) 
   }
   function resolveImage(file) {
     if (!allowedPath(file) || !isImageName(file)) throw new Error('Ese archivo no es una imagen compatible.');
-    const canonical = fs.realpathSync(file);
+    const canonical = fs.realpathSync.native(file);
     if (!allowedPath(canonical) || !isImageName(canonical) || !fs.statSync(canonical).isFile()) throw new Error('Ese archivo no es una imagen compatible.');
     return canonical;
   }
@@ -156,7 +156,7 @@ function createImageCompare({ BrowserWindow, screen, allowedPath, mainWindow }) 
     if (existing) { arrange(); existing.win.show(); existing.win.focus(); return { ok: true }; }
     if (entries.size >= 16) throw new Error('Cerrá alguna imagen antes de abrir otra: el comparador admite 16 ventanas.');
     const name = path.basename(file);
-    const folder = fs.realpathSync(path.dirname(file));
+    const folder = fs.realpathSync.native(path.dirname(file));
     const win = new BrowserWindow({
       width: 640, height: 700, minWidth: 1, minHeight: VIEWER_CHROME_HEIGHT + 1,
       frame: false, hasShadow: false, titleBarStyle: 'hidden',

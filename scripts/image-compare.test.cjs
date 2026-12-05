@@ -49,7 +49,8 @@ test('comparison chooses the next display to the left, retaining the host on one
 });
 
 function fixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'docshub-compare-'));
+  const requestedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'docshub-compare-'));
+  const root = fs.realpathSync.native(requestedRoot);
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const windows = [];
   class Window extends EventEmitter {
@@ -83,23 +84,29 @@ function fixture(t) {
   const display = { id: 1, bounds: { x: 0 }, workArea: { x: 0, y: 0, width: 1500, height: 900 } };
   screen.getAllDisplays = () => [display];
   screen.getDisplayMatching = () => display;
-  const ctrl = createImageCompare({ BrowserWindow: Window, screen, allowedPath: file => file === root || file.startsWith(root + path.sep), mainWindow: () => ({ getBounds: () => display.workArea }) });
+  const ctrl = createImageCompare({
+    BrowserWindow: Window, screen, mainWindow: () => ({ getBounds: () => display.workArea }),
+    allowedPath: file => [root, requestedRoot].some(folder => {
+      const relative = path.relative(folder, file);
+      return !relative || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+    })
+  });
   const makeFile = name => {
     const file = path.join(root, name);
     fs.writeFileSync(file, 'fixture');
     return file;
   };
-  return { ctrl, windows, root, makeFile };
+  return { ctrl, windows, root, requestedRoot, makeFile };
 }
 
 test('each viewer browses its own folder in filename order and keeps its window', async t => {
-  const { ctrl, windows, root, makeFile } = fixture(t);
+  const { ctrl, windows, root, requestedRoot, makeFile } = fixture(t);
   fs.mkdirSync(path.join(root, 'sub.png'));
-  const original = makeFile('a.png');
+  makeFile('a.png');
   makeFile('b.txt');
   makeFile('c.JPG');
   makeFile('sub.png/one.webp');
-  await ctrl.open(original);
+  await ctrl.open(path.join(requestedRoot, 'a.png'));
   await ctrl.open(path.join(root, 'sub.png/one.webp'));
   const [first, second] = windows;
   assert.equal(first.image.hasNeighbors, 'true');

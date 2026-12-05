@@ -1,12 +1,12 @@
 const params = new URLSearchParams(location.search);
 const photo = document.getElementById('photo');
-document.getElementById('name').textContent = params.get('name') || 'Imagen';
-document.title = `${params.get('name') || 'Imagen'} · Comparar · DocsHub`;
-photo.alt = params.get('name') || 'Imagen para comparar';
-photo.addEventListener('error', () => { photo.hidden = true; photo.style.display = 'none'; document.getElementById('error').hidden = false; });
-photo.src = params.get('image') || '';
-photo.draggable = false;
 const canvas = document.getElementById('canvas');
+const nameLabel = document.getElementById('name');
+const errorLabel = document.getElementById('error');
+const previousButton = document.getElementById('previous');
+const nextButton = document.getElementById('next');
+const fitLabel = document.querySelector('#fit .tool-label');
+let revision, browsing = false;
 let pan = null;
 function stopPan() {
   const previous = pan;
@@ -38,17 +38,21 @@ function setImageZoom(scale) {
   canvas.classList.add('actual');
   photo.style.width = `${photo.naturalWidth * imageZoom}px`;
   photo.style.height = `${photo.naturalHeight * imageZoom}px`;
-  fitButton.textContent = `${Math.round(imageZoom * 100)}%`;
+  fitLabel.textContent = `${Math.round(imageZoom * 100)}%`;
 }
-fitButton.title = 'Volver a ajustar la imagen a la ventana; Ctrl + ruedita cambia el zoom';
-fitButton.addEventListener('click', () => {
+function resetFit() {
   stopPan();
-  if (canvas.classList.contains('actual')) {
-    imageZoom = null; canvas.classList.remove('actual');
-    photo.style.width = ''; photo.style.height = '';
-    canvas.scrollLeft = 0; canvas.scrollTop = 0;
-    fitButton.textContent = 'Ajustar';
-  } else if (photo.naturalWidth) setImageZoom(1);
+  imageZoom = null;
+  canvas.classList.remove('actual');
+  photo.style.width = '';
+  photo.style.height = '';
+  canvas.scrollLeft = 0;
+  canvas.scrollTop = 0;
+  fitLabel.textContent = 'Ajustar';
+}
+fitButton.addEventListener('click', () => {
+  if (imageZoom !== null) resetFit();
+  else if (!photo.hidden && photo.naturalWidth) setImageZoom(1);
 });
 canvas.addEventListener('wheel', event => {
   if (!event.ctrlKey) return;
@@ -65,7 +69,60 @@ canvas.addEventListener('wheel', event => {
   canvas.scrollLeft += next.left + imageX * imageZoom - event.clientX;
   canvas.scrollTop += next.top + imageY * imageZoom - event.clientY;
 }, { passive: false });
-document.addEventListener('keydown', event => { if (event.key === 'Escape') { if (groupPointer !== null) stopGroupMove(true); else window.close(); } });
+function setArrows(hasNeighbors) {
+  previousButton.hidden = nextButton.hidden = !hasNeighbors;
+}
+
+async function showImage(view) {
+  revision = view.revision;
+  resetFit();
+  const name = view.name || 'Imagen';
+  nameLabel.textContent = name;
+  nameLabel.title = name;
+  document.title = `${name} · Comparar · DocsHub`;
+  photo.alt = name;
+  photo.hidden = true;
+  errorLabel.hidden = true;
+  setArrows(view.hasNeighbors);
+  photo.src = view.image;
+  try {
+    await photo.decode();
+  } catch {
+    if (view.revision === revision) {
+      errorLabel.hidden = false;
+      window.imageCompare.imageSize(revision, 0, 0);
+    }
+    return;
+  }
+  if (view.revision !== revision) return;
+  photo.style.setProperty('--photo-aspect', photo.naturalWidth / photo.naturalHeight);
+  photo.hidden = false;
+  window.imageCompare.imageSize(revision, photo.naturalWidth, photo.naturalHeight);
+}
+
+async function browse(direction) {
+  if (browsing || nextButton.hidden) return;
+  browsing = true;
+  try {
+    const view = await window.imageCompare.step(direction);
+    if (view?.image) void showImage(view);
+    else if (view) setArrows(view.hasNeighbors);
+  } finally {
+    browsing = false;
+  }
+}
+
+previousButton.addEventListener('click', () => void browse(-1));
+nextButton.addEventListener('click', () => void browse(1));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if (groupPointer !== null) stopGroupMove(true);
+    else window.close();
+  } else if (!event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && !nextButton.hidden && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    void browse(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
 
 document.getElementById('close-all').addEventListener('click', () => window.imageCompare.closeAll());
 
@@ -91,3 +148,10 @@ moveAll.addEventListener('pointercancel', () => stopGroupMove(true));
 moveAll.addEventListener('lostpointercapture', () => stopGroupMove());
 window.addEventListener('blur', () => stopGroupMove());
 window.addEventListener('pagehide', () => stopGroupMove(true));
+
+void showImage({
+  image: params.get('image'),
+  name: params.get('name'),
+  revision: Number(params.get('revision')),
+  hasNeighbors: params.get('hasNeighbors') === 'true'
+});

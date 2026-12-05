@@ -1,1 +1,33 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'self'; script-src 'self'"><title>Comparar imagen</title><link rel="stylesheet" href="image-viewer.css"></head><body><header><span id="name"></span><button id="fit" title="Alternar ajuste a la ventana y tamaño real">Ajustar</button><button id="move-all" title="Mantener apretado y arrastrar para mover todas las fotos a otro monitor">Mover todos</button><button id="close-all" title="Cerrar todas las fotos del comparador">Cerrar todas</button></header><main id="canvas"><img id="photo" alt="Imagen para comparar"><p id="error" hidden>No pude mostrar esta imagen. Puede haber sido movida o usar un formato no compatible.</p></main><script src="image-viewer.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'self'; script-src 'self'">
+  <title>Comparar imagen</title>
+  <link rel="stylesheet" href="image-viewer.css">
+</head>
+<body>
+  <div class="titlebar"><span id="name"></span></div>
+  <header>
+    <button id="fit" title="Alternar tamaño real y ajuste a la ventana. Ctrl + ruedita cambia el zoom.">
+      <span class="tool-label">Ajustar</span><span class="tool-icon" aria-hidden="true">⤢</span>
+    </button>
+    <button id="move-all" title="Mantené apretado y arrastrá para mover todas las fotos a otro monitor">
+      <span class="tool-label">Mover todos</span><span class="tool-icon" aria-hidden="true">✥</span>
+    </button>
+    <button id="close-all" title="Cerrar todas las fotos del comparador">
+      <span class="tool-label">Cerrar todas</span><span class="tool-icon" aria-hidden="true">×</span>
+    </button>
+  </header>
+  <div class="stage">
+    <main id="canvas">
+      <img id="photo" alt="Imagen para comparar" draggable="false" hidden>
+      <p id="error" role="status" hidden>No pude mostrar esta imagen. Puede haber sido movida o usar un formato no compatible.</p>
+    </main>
+    <button id="previous" class="photo-arrow" aria-label="Foto anterior" title="Foto anterior (←)" hidden>‹</button>
+    <button id="next" class="photo-arrow" aria-label="Foto siguiente" title="Foto siguiente (→)" hidden>›</button>
+  </div>
+  <script src="image-viewer.js"></script>
+</body>
+</html>
